@@ -130,3 +130,21 @@ workline.kr 에 로그인한 화면에서 북마크를 누르면:
 - [검수 끝 · 초기화] 하면 그 회차 내용이 비워져요. 마지막 작업 후 30일 동안 손대지 않은 회차는 초기화를 안 눌러도 자동으로 비워요(회차 목록을 볼 때 정리).
 - 검수 기록을 지우면 문제 건 목록의 고객 정보(이름·번호·상품·상세)를 비우고 건수·금액만 남겨요.
 - Supabase 자동 백업에는 일정 기간 남을 수 있어요(요금제 설정).
+
+## 네이버웍스 로그인
+
+아이디·비밀번호 로그인은 그대로 두고, **[네이버웍스로 로그인]** 을 추가했어요(개발팀 `naver-works-login` 스킬 규칙을 따름).
+
+1. 버튼 → Edge Function `gift-naverworks/start` 가 1회용 state(10분)를 만들고 네이버웍스 **일반 로그인 화면**(`/login/login?accessUrl=...`)으로 보내요. 전화번호·ID 입력과 앱 승인은 네이버웍스가 해요.
+2. 네이버웍스가 `gift-naverworks/callback` 으로 돌려보내면, 함수가 state 를 확인하고 서버에서 코드를 토큰으로 바꾼 뒤 UserInfo 로 **확인된 이메일**(`email_verified`)을 받아요. 네이버웍스 토큰은 저장하지 않고 버려요.
+3. 그 이메일이 **계정 관리에 등록된 계정**이면 1분짜리 1회용 입장권을 만들어 `https://woori-001.github.io/Gift/#nw=...` 로 돌려보내고, 화면은 `gift_nw_redeem` 으로 세션을 받아요. 등록 안 된 이메일·중지된 계정은 들어오지 못해요. 권한(관리자/일반)은 검수 웹 계정 설정을 따라요.
+
+설정할 것
+- 네이버웍스 Developer Console 에 Client App 등록
+  - Redirect URL: `https://omdyyvqkxxigilxjysbz.supabase.co/functions/v1/gift-naverworks/callback`
+  - Scope: `openid`, `email`, `profile`
+- Supabase → Edge Functions → Secrets 에 `NAVER_WORKS_CLIENT_ID`, `NAVER_WORKS_CLIENT_SECRET` (선택: `NAVER_WORKS_ALLOWED_DOMAINS`). 비밀값은 저장소·채팅에 남기지 않아요.
+- 둘 다 들어가기 전까지 로그인 화면의 네이버웍스 버튼은 "준비 중"으로 꺼져 있어요.
+- 계정 관리에서 사람마다 **네이버웍스 이메일** 을 적어요. 이메일만 넣고 비밀번호 없이 계정을 만들 수도 있어요.
+
+코드: `supabase/functions/gift-naverworks/index.ts`, `supabase/migrations/20261218010000_gift_naverworks_login.sql`

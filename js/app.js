@@ -96,7 +96,21 @@
       .then(function () { btn.disabled = false; });
   });
 
+  // 네이버웍스 로그인 버튼
+  var nwReady = false;
+  Api.nwConfig().then(function (c) { nwReady = !!(c && c.enabled); $('nwNote').hidden = nwReady; $('nwBtn').disabled = !nwReady; });
+  $('nwBtn').addEventListener('click', function () { if (nwReady) location.href = Api.nwStartUrl(); });
+
   function boot() {
+    // 네이버웍스에서 돌아온 경우: #nw=입장권 또는 #nwerr=오류
+    var h = location.hash || '';
+    var mNw = /^#nw=([0-9a-f]{20,})$/.exec(h), mErr = /^#nwerr=(.*)$/.exec(h);
+    if (mNw || mErr) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+    if (mErr) { var msg = ''; try { msg = decodeURIComponent(mErr[1]); } catch (e) {} return showLogin(msg || '네이버웍스 로그인에 실패했어요.'); }
+    if (mNw) {
+      return Api.nwRedeem(mNw[1]).then(function (r) { enterApp(r.user); })
+        .catch(function (err) { showLogin(err.message); });
+    }
     if (!Api.hasToken()) return showLogin();
     Api.me().then(function (u) {
       if (u.mustChange) { state.user = u; openPwModal(true); } else enterApp(u);
@@ -908,22 +922,23 @@
   // 계정 관리 (관리자)
   function openAccounts() {
     openModal('<div class="mbox wide"><button class="icon mx" data-close title="닫기">' + ic('x', 18) + '</button><h3>계정 관리</h3>' +
-      '<p class="msub">로그인 계정을 만들고 고쳐요. 새 계정이나 비밀번호를 바꾼 계정은 처음 로그인할 때 비밀번호를 새로 정하게 돼요. 계정은 지우지 않고 [사용]을 꺼서 막아요.</p>' +
-      '<div class="acc-list"><table class="t"><thead><tr><th>아이디</th><th>이름</th><th>권한</th><th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody id="accBody"><tr><td colspan="6" class="none">불러오는 중...</td></tr></tbody></table></div>' +
+      '<p class="msub">로그인 계정을 만들고 고쳐요. 새 계정이나 비밀번호를 바꾼 계정은 처음 로그인할 때 비밀번호를 새로 정하게 돼요. 계정은 지우지 않고 [사용]을 꺼서 막아요. <b>네이버웍스 이메일</b>을 넣어두면 그 사람은 [네이버웍스로 로그인]으로도 들어올 수 있어요(넣으면 비밀번호 없이도 계정을 만들 수 있어요).</p>' +
+      '<div class="acc-list"><table class="t"><thead><tr><th>아이디</th><th>이름</th><th>네이버웍스</th><th>권한</th><th>상태</th><th>마지막 로그인</th><th></th></tr></thead><tbody id="accBody"><tr><td colspan="7" class="none">불러오는 중...</td></tr></tbody></table></div>' +
       '<form class="acc-form" id="accForm"><h4 id="accTitle">새 계정 만들기</h4><div class="acc-grid">' +
         '<label>아이디<input id="acId" placeholder="영문·숫자" required pattern="[A-Za-z0-9._\\-]{2,40}"></label>' +
         '<label>이름<input id="acName" placeholder="화면에 보일 이름"></label>' +
-        '<label>비밀번호<input id="acPw" type="password" autocomplete="new-password" placeholder="새 계정은 필수"></label>' +
+        '<label>비밀번호<input id="acPw" type="password" autocomplete="new-password" placeholder="새 계정은 비밀번호나 네이버웍스 이메일 중 하나 필수"></label>' +
         '<label>권한<select id="acRole"><option value="user">일반</option><option value="admin">관리자</option></select></label>' +
+        '<label class="span2">네이버웍스 이메일<input id="acNw" type="email" placeholder="네이버웍스로 로그인할 때 쓰는 회사 이메일 (비우면 연결 안 함)"></label>' +
         '<label class="chk"><input type="checkbox" id="acOn" checked> 사용</label>' +
       '</div><p class="merr" id="acErr"></p><div class="mfoot"><button type="button" class="ghost" id="acReset">새로 입력</button><button class="primary" type="submit">저장</button></div></form></div>');
     var accounts = [];
-    function resetForm() { $('accForm').reset(); $('acId').readOnly = false; $('accTitle').textContent = '새 계정 만들기'; $('acPw').placeholder = '새 계정은 필수'; }
+    function resetForm() { $('accForm').reset(); $('acId').readOnly = false; $('accTitle').textContent = '새 계정 만들기'; $('acPw').placeholder = '새 계정은 비밀번호나 네이버웍스 이메일 중 하나 필수'; }
     function load() {
       Api.accountList().then(function (list) {
         accounts = list;
         $('accBody').innerHTML = list.map(function (a, i) {
-          return '<tr><td><b>' + esc(a.id) + '</b></td><td>' + esc(a.name) + '</td><td>' + (a.role === 'admin' ? '<span class="badge blue">관리자</span>' : '<span class="badge gray">일반</span>') + '</td>' +
+          return '<tr><td><b>' + esc(a.id) + '</b></td><td>' + esc(a.name) + '</td><td class="dim">' + (a.nwEmail ? esc(a.nwEmail) : '–') + '</td><td>' + (a.role === 'admin' ? '<span class="badge blue">관리자</span>' : '<span class="badge gray">일반</span>') + '</td>' +
             '<td>' + (!a.enabled ? '<span class="badge gray">중지</span>' : a.mustChange ? '<span class="badge orange">비번 변경 대기</span>' : '<span class="badge green">사용</span>') + '</td>' +
             '<td class="dim">' + esc(a.lastLogin || '–') + '</td><td><div class="rowact"><button class="ghost sm" data-edit="' + i + '">고치기</button></div></td></tr>';
         }).join('');
@@ -931,7 +946,7 @@
           b.addEventListener('click', function () {
             var a = accounts[+b.dataset.edit];
             $('accTitle').textContent = a.id + ' 고치기'; $('acId').value = a.id; $('acId').readOnly = true; $('acName').value = a.name;
-            $('acPw').value = ''; $('acPw').placeholder = '비우면 그대로'; $('acRole').value = a.role; $('acOn').checked = a.enabled; $('acName').focus();
+            $('acPw').value = ''; $('acPw').placeholder = '비우면 그대로'; $('acRole').value = a.role; $('acOn').checked = a.enabled; $('acNw').value = a.nwEmail || ''; $('acName').focus();
           });
         });
       }).catch(function (err) { if (!authFail(err)) $('acErr').textContent = err.message; });
@@ -940,7 +955,7 @@
     $('accForm').addEventListener('submit', function (e) {
       e.preventDefault(); $('acErr').textContent = '';
       var id = $('acId').value.trim();
-      Api.accountSave({ id: id, name: $('acName').value.trim(), password: $('acPw').value, role: $('acRole').value, enabled: $('acOn').checked })
+      Api.accountSave({ id: id, name: $('acName').value.trim(), password: $('acPw').value, role: $('acRole').value, enabled: $('acOn').checked, nwEmail: $('acNw').value.trim() })
         .then(function () { toast(esc(id) + ' 계정을 저장했어요.'); resetForm(); load(); })
         .catch(function (err) { if (!authFail(err)) $('acErr').textContent = err.message; });
     });

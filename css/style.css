@@ -486,3 +486,12 @@ table.t.sm{font-size:13px}.t.sm th,.t.sm td{padding:7px 8px}
 .imp-l li.ok{color:var(--green);font-weight:600}.imp-l li.ok::before{content:'✓';color:var(--green)}
 .imp-l li.err{color:var(--up);font-weight:600}.imp-l li.err::before{content:'!';color:var(--up)}
 .imp-s{padding:10px 16px 14px;font-size:13px;line-height:1.6;background:var(--soft);border-top:1px solid var(--line)}
+
+/* ---------- 네이버웍스 로그인 ---------- */
+.lor{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:12px;margin:2px 0}
+.lor::before,.lor::after{content:'';flex:1;height:1px;background:var(--line)}
+.nwbtn{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:0}
+.nwbtn:disabled{opacity:.5;cursor:not-allowed}
+.nwmark{width:20px;height:20px;border-radius:6px;background:var(--pri);color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center}
+.nwnote{margin:0;font-size:12px;color:var(--dim);text-align:center}
+.acc-grid .span2{grid-column:span 2}

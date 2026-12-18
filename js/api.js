@@ -44,6 +44,18 @@ var Api = (function () {
         setToken(r.token); return r;
       });
     },
+    // 네이버웍스 로그인: 시작 주소, 설정 여부, 1회용 입장권 → 세션
+    nwStartUrl: function () { return cfg.SUPABASE_URL + '/functions/v1/gift-naverworks/start'; },
+    nwConfig: function () {
+      return fetch(cfg.SUPABASE_URL + '/functions/v1/gift-naverworks/config', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : { enabled: false }; }, function () { return { enabled: false }; });
+    },
+    nwRedeem: function (ticket) {
+      return rpc('gift_nw_redeem', { p_ticket: ticket }).then(function (r) {
+        if (!r || !r.ok) throw new Error((r && r.error) || '로그인하지 못했어요.');
+        setToken(r.token); return r;
+      });
+    },
     logout: function () {
       var t = token; setToken(null);
       return t ? rpc('gift_logout', { p_token: t }).catch(function () {}) : Promise.resolve();
@@ -52,7 +64,7 @@ var Api = (function () {
     changePassword: function (oldPw, newPw) { return withToken('gift_change_password', { p_old: oldPw, p_new: newPw }); },
     accountList: function () { return withToken('gift_account_list', {}); },
     accountSave: function (a) {
-      return withToken('gift_account_save', { p_id: a.id, p_name: a.name, p_password: a.password || '', p_role: a.role, p_enabled: a.enabled });
+      return withToken('gift_account_save', { p_id: a.id, p_name: a.name, p_password: a.password || '', p_role: a.role, p_enabled: a.enabled, p_nw_email: a.nwEmail == null ? null : a.nwEmail });
     },
     runSave: function (run, findings) { return withToken('gift_run_save', { p_run: run, p_findings: findings }); },
     runList: function (limit) { return withToken('gift_run_list', { p_limit: limit || 100 }); },
