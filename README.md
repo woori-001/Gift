@@ -143,7 +143,7 @@ workline.kr 에 로그인한 화면에서 북마크를 누르면:
 - 네이버웍스 Developer Console 에 Client App 등록
   - Redirect URL: `https://omdyyvqkxxigilxjysbz.supabase.co/functions/v1/gift-naverworks/callback`
   - Scope: `openid`, `email`, `profile`
-- Supabase → Edge Functions → Secrets 에 `NAVER_WORKS_CLIENT_ID`, `NAVER_WORKS_CLIENT_SECRET` (선택: `NAVER_WORKS_ALLOWED_DOMAINS`). 비밀값은 저장소·채팅에 남기지 않아요.
+- Supabase → Edge Functions → Secrets 에 `GIFT_NW_CLIENT_ID`, `GIFT_NW_CLIENT_SECRET` (선택: `GIFT_NW_ALLOWED_DOMAINS`). 같은 프로젝트의 다른 앱 비밀값과 섞이지 않게 `GIFT_` 로 시작해요. 비밀값은 저장소·채팅에 남기지 않아요.
 - 둘 다 들어가기 전까지 로그인 화면의 네이버웍스 버튼은 "준비 중"으로 꺼져 있어요.
 - 계정 관리에서 사람마다 **네이버웍스 이메일** 을 적어요. 이메일만 넣고 비밀번호 없이 계정을 만들 수도 있어요.
 

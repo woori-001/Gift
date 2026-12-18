@@ -6,14 +6,14 @@
 //                                   → 검수 웹으로 1회용 입장권(#nw=...)을 들고 돌아감
 //
 // 규칙(개발팀 naver-works-login 스킬 기준)
-//  · Client Secret 은 이 함수의 비밀값(NAVER_WORKS_CLIENT_SECRET)에만 둬요. 화면 코드·URL·로그에 남기지 않아요.
+//  · Client Secret 은 이 함수의 비밀값(GIFT_NW_CLIENT_SECRET)에만 둬요. 화면 코드·URL·로그에 남기지 않아요.
 //  · state 는 무작위·1회용·10분. IP 에 묶지 않아요(휴대폰 승인 중 IP 가 바뀔 수 있어서).
 //  · 네이버웍스 토큰은 UserInfo 를 읽고 바로 버려요. email_verified 가 true 인 이메일만 받아요.
 //  · 네이버웍스 계정이라고 자동으로 들어오지 않아요. 검수 웹 계정에 그 이메일이 등록돼 있어야 해요.
 //
-// 비밀값(Edge Function Secrets)
-//  NAVER_WORKS_CLIENT_ID, NAVER_WORKS_CLIENT_SECRET   (필수)
-//  NAVER_WORKS_ALLOWED_DOMAINS  (선택, 쉼표로 여러 개. 예: woori.co.kr)
+// 비밀값(Edge Function Secrets) — 같은 Supabase 프로젝트의 다른 앱과 섞이지 않게 GIFT_ 로 시작해요
+//  GIFT_NW_CLIENT_ID, GIFT_NW_CLIENT_SECRET   (필수)
+//  GIFT_NW_ALLOWED_DOMAINS  (선택, 쉼표로 여러 개. 예: woori.co.kr)
 //  GIFT_APP_URL                 (선택, 기본 https://woori-001.github.io/Gift/)
 
 const AUTHORIZE = "https://auth.worksmobile.com/oauth2/v2.0/authorize";
@@ -23,12 +23,12 @@ const USERINFO = "https://auth.worksmobile.com/oauth2/v2.0/userinfo";
 
 const env = (k: string) => (Deno.env.get(k) || "").trim();
 // 비밀값은 요청마다 읽어요(나중에 넣어도 다시 배포할 필요 없게)
-const clientId = () => env("NAVER_WORKS_CLIENT_ID");
-const clientSecret = () => env("NAVER_WORKS_CLIENT_SECRET");
+const clientId = () => env("GIFT_NW_CLIENT_ID");
+const clientSecret = () => env("GIFT_NW_CLIENT_SECRET");
 const APP_URL = env("GIFT_APP_URL") || "https://woori-001.github.io/Gift/";
 const SUPABASE_URL = env("SUPABASE_URL");
 const REDIRECT_URI = SUPABASE_URL + "/functions/v1/gift-naverworks/callback";
-const allowedDomains = () => env("NAVER_WORKS_ALLOWED_DOMAINS").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
+const allowedDomains = () => env("GIFT_NW_ALLOWED_DOMAINS").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
 
 function serviceKey(): string {
   const k = env("SUPABASE_SERVICE_ROLE_KEY");
