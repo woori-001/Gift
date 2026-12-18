@@ -8,7 +8,7 @@
 // 규칙(개발팀 naver-works-login 스킬 기준)
 //  · Client Secret 은 이 함수의 비밀값(GIFT_NW_CLIENT_SECRET)에만 둬요. 화면 코드·URL·로그에 남기지 않아요.
 //  · state 는 무작위·1회용·10분. IP 에 묶지 않아요(휴대폰 승인 중 IP 가 바뀔 수 있어서).
-//  · 네이버웍스 토큰은 UserInfo 를 읽고 바로 버려요. email_verified 가 true 인 이메일만 받아요.
+//  · 네이버웍스 토큰은 UserInfo 를 읽고 바로 버려요. email_verified 가 true("true") 인 이메일만 받아요.
 //  · 네이버웍스 계정이라고 자동으로 들어오지 않아요. 검수 웹 계정에 그 이메일이 등록돼 있어야 해요.
 //
 // 비밀값(Edge Function Secrets) — 같은 Supabase 프로젝트의 다른 앱과 섞이지 않게 GIFT_ 로 시작해요
@@ -109,7 +109,13 @@ Deno.serve(async (req) => {
       // 토큰은 여기서 버려요(저장하지 않음)
       if (!ur.ok) { console.error("userinfo failed", ur.status); return fail("네이버웍스에서 계정 정보를 받지 못했어요."); }
       const email = String(u.email || "").trim().toLowerCase();
-      if (!email || u.email_verified !== true) return fail("네이버웍스에서 확인된 이메일을 받지 못했어요.");
+      // 네이버웍스는 email_verified 를 문자열 "true" 로 보내요(불리언 true 도 받음)
+      const verified = u.email_verified === true || String(u.email_verified).toLowerCase() === "true";
+      if (!email || !verified) {
+        // 개인정보는 남기지 않고, 어떤 항목이 왔는지만 기록(원인 확인용)
+        console.error("userinfo check failed", JSON.stringify({ keys: Object.keys(u || {}), hasEmail: !!email, emailVerified: typeof u.email_verified === "boolean" ? u.email_verified : typeof u.email_verified + ":" + String(u.email_verified).slice(0, 5) }));
+        return fail("네이버웍스에서 확인된 이메일을 받지 못했어요.");
+      }
       const doms = allowedDomains();
       if (doms.length && !doms.includes(email.split("@")[1] || "")) return fail("회사 네이버웍스 계정으로만 로그인할 수 있어요.");
       const r = await rpc("gift_nw_login", { p_email: email });
