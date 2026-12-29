@@ -29,7 +29,7 @@
     '<label style="display:block;font-size:12px;color:#4e5968;margin-bottom:2px">정산예정일</label>' +
     '<input data-sd type="date" value="' + ymd(fri) + '" style="width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #d1d6db;border-radius:8px;margin-bottom:6px">' +
     '<label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin:0 0 6px;cursor:pointer"><input data-two type="checkbox"> 앞 주와 몰아서 정산 (명절 2주 정산)</label>' +
-    '<div style="font-size:11.5px;color:#8b95a1;margin-bottom:12px">전체 정산 관리 + 제목에 이 날짜가 들어간 정산내역서(늦게 등록한 것 포함)를 받아요. 2주 정산이면 앞 주 정산예정일 건까지 같이 받아요.</div>' +
+    '<div style="font-size:11.5px;color:#8b95a1;margin-bottom:12px">전체 정산 관리 + 제목 날짜가 이번 주(지난 토요일~정산예정일)인 정산내역서를 받아요. 늦게 등록하거나 공휴일로 당겨 올린 것도 포함. 2주 정산이면 앞 주까지 받아요.</div>' +
     '<button data-go style="width:100%;padding:10px;border:0;border-radius:10px;background:#3182f6;color:#fff;font-weight:700;cursor:pointer">가져오기</button>' +
     '<div data-log style="margin-top:10px;font-size:12px;color:#4e5968;white-space:pre-line;max-height:220px;overflow:auto"></div>';
   document.body.appendChild(box);
