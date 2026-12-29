@@ -2,7 +2,10 @@
  * workline.kr 에 로그인한 화면에서 북마크를 누르면 작은 창이 뜨고,
  * [가져오기]를 누르면 아래 두 가지를 받아서 검수 앱으로 넘겨요.
  *  1) 전체 정산 관리 · 정산예정일 기준 엑셀 (지금 데이터)
- *  2) 전체 정산 내역서 중 제목에 그 정산예정일(예: 260904)이 들어간 것 전부 (등록일과 상관없이, 늦게 등록한 것도 포함)
+ *  2) 전체 정산 내역서 중 제목 날짜가 그 회차 주간(지난 토요일 ~ 정산예정일)인 것 전부
+ *     - 늦게 등록한 정산서(등록일과 상관없이 제목 날짜로 찾음)
+ *     - 공휴일이라 하루 이틀 당겨서 올린 정산서(예: 12/25 회차를 261224 로 올림)
+ *     다른 회차 정산서가 섞여 들어오면 검수 앱이 정산서 안의 정산예정일을 보고 빼요
  * 받은 파일은 workline 서버에서 브라우저로만 오고, 검수 앱 창으로 바로 넘겨요.
  * README 의 "북마크 만들기" 에 있는 한 줄짜리 javascript: 주소가 이 파일을 줄인 것이에요. */
 (function () {
@@ -93,7 +96,7 @@
   function getStatements(dates) {
     var codes = dates.map(function (d) { return d.slice(2).replace(/-/g, ''); });
     var re = new RegExp('(^|\\D)(' + codes.join('|') + ')(\\D|$)');
-    log('· 정산내역서 찾는 중... (제목에 ' + codes.join(' 또는 ') + ')');
+    log('· 정산내역서 찾는 중... (제목 날짜 ' + codes[0] + ' ~ ' + codes[codes.length - 1] + ')');
     var items = [], seen = {};
     function page(code, n) {
       return api('/api/exact/statements?page=' + n + '&size=100&searchKey=title&searchTxt=' + code).then(function (j) {
@@ -106,7 +109,9 @@
     return codes.reduce(function (p, c) { return p.then(function () { return page(c, 1); }); }, Promise.resolve()).then(function () {
       var mine = items.filter(function (i) { return re.test(i.title || ''); });
       var withFile = mine.filter(function (i) { return i.hasExcel; });
-      if (!mine.length) throw new Error('제목에 ' + codes.join(' / ') + ' 가 들어간 정산내역서가 없어요.');
+      if (!mine.length) throw new Error('제목 날짜가 ' + codes[0] + ' ~ ' + codes[codes.length - 1] + ' 인 정산내역서가 없어요.');
+      var tcodes = {}; mine.forEach(function (i) { var m = re.exec(i.title || ''); if (m) tcodes[m[2]] = (tcodes[m[2]] || 0) + 1; });
+      log('· 제목 날짜별: ' + Object.keys(tcodes).sort().map(function (k) { return k + ' ' + tcodes[k] + '개'; }).join(', '));
       var days = mine.map(function (i) { return i.writeday; }).filter(Boolean).sort();
       log('· 정산내역서 ' + mine.length + '개 찾음 (등록일 ' + days[0] + (days[0] !== days[days.length - 1] ? ' ~ ' + days[days.length - 1] : '') + ')' + (mine.length > withFile.length ? ' · 엑셀 없는 ' + (mine.length - withFile.length) + '개 제외' : ''));
       var out = [], idx = 0, done = 0;
@@ -161,7 +166,10 @@
       .then(function (raws) {
         raws = raws.filter(Boolean);
         if (!raws.length) throw new Error('정산예정일 ' + sd + ' 전체 정산 관리 데이터가 0건이에요.');
-        return getStatements(two ? [prev, sd] : [sd]).then(function (sts) {
+        // 제목 날짜 후보: 회차 첫 정산예정일 6일 전(토요일) ~ 정산예정일. 공휴일로 당겨 올린 정산서까지 찾으려고
+        var first = two ? prev : sd, days = [];
+        for (var d = add(new Date(first + 'T00:00:00'), -6); ymd(d) <= sd; d = add(d, 1)) days.push(ymd(d));
+        return getStatements(days).then(function (sts) {
           payload = { type: 'gift-import', v: 2, settleDate: sd, settleFrom: prev || sd,
             raw: raws.map(function (r) { return { name: r.name, buf: r.buf, source: r.source }; }), stmts: sts };
           if (!ready) log('· 검수 앱 창이 열리길 기다리는 중... (로그인 화면이면 로그인해 주세요)');

@@ -306,6 +306,6 @@ var Engine = (function () {
     return { otherRound: otherRound, roundDates: Object.keys(stDates).sort(), excluded: excluded, rawCount: rawRows.length, stmtCount: stmtRows.length, pairs: pairs, undeducted: undeducted, missing: missing, stmtOnly: stmtOnly, changed: changed, checks: checks, partners: partners };
   }
 
-  return { htmlToGrid: htmlToGrid, gridToRecords: gridToRecords, run: run, paidByUs: paidByUs, normPartner: normPartner, isOwnBranch: isOwnBranch, nameMatch: nameMatch, nameLoose: nameLoose, normSvc: normSvc, DED: DED };
+  return { date: date, htmlToGrid: htmlToGrid, gridToRecords: gridToRecords, run: run, paidByUs: paidByUs, normPartner: normPartner, isOwnBranch: isOwnBranch, nameMatch: nameMatch, nameLoose: nameLoose, normSvc: normSvc, DED: DED };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

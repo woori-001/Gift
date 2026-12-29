@@ -1086,7 +1086,26 @@
           impLog('정산내역서 압축 푸는 중...');
           stP = d.stmtZip ? unzipStatements(d.stmtZip.buf) : Promise.resolve([]);
         }
-        return stP.then(function (stmts) { return { rawParts: rawParts, stmts: stmts }; });
+        return stP.then(function (stmts) {
+          // 제목 날짜로 넓게 찾아온 정산서 중, 안의 정산예정일이 이번 회차 기간 밖인 것만 있는 파일은 빼요(다른 회차·월정산 등)
+          var lo = d.settleFrom || d.settleDate, hi = d.settleDate;
+          if (lo && hi && d.stmts) {
+            var other = [];
+            stmts = stmts.filter(function (s) {
+              if (s.error || !s.rows.length) return true;
+              var ds = {}; s.rows.forEach(function (r) { var v = Engine.date(r.정산예정일); if (v) ds[v] = 1; });
+              var keys = Object.keys(ds);
+              var inRound = !keys.length || keys.some(function (k) { return k >= lo && k <= hi; });
+              if (!inRound) other.push(s.name + ' (' + keys.sort().join(', ') + ')');
+              return inRound;
+            });
+            if (other.length) {
+              impLog('다른 회차 정산서 ' + other.length + '개는 뺐어요 (정산예정일이 ' + (lo === hi ? hi : lo + ' ~ ' + hi) + ' 가 아님)');
+              other.slice(0, 5).forEach(function (n) { impLog('뺌: ' + n); });
+            }
+          }
+          return { rawParts: rawParts, stmts: stmts };
+        });
       })
       .then(function (x) {
         var rows = [], parts = [];
